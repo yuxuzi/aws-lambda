@@ -1,0 +1,7 @@
+contract = 1
+id = "aws-lambda"
+name = "AWS SAM serverless HTTP API"
+description = "A Python AWS Lambda HTTP API built with AWS SAM and Powertools for AWS Lambda: typed routes, a Pydantic model, sample events, and offline unit tests; optional DynamoDB example."
+version = "1.0.0"
+categories = ["web", "worker"]
+keywords = ["aws", "lambda", "sam", "serverless", "api-gateway", "powertools", "pydantic", "python"]

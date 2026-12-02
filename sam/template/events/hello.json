@@ -1,0 +1,20 @@
+{
+  "version": "2.0",
+  "routeKey": "GET /hello/{name}",
+  "rawPath": "/hello/Ada",
+  "rawQueryString": "",
+  "headers": {"accept": "application/json", "host": "example.execute-api.us-east-1.amazonaws.com"},
+  "pathParameters": {"name": "Ada"},
+  "isBase64Encoded": false,
+  "requestContext": {
+    "accountId": "123456789012",
+    "apiId": "abc123",
+    "domainName": "example.execute-api.us-east-1.amazonaws.com",
+    "http": {"method": "GET", "path": "/hello/Ada", "protocol": "HTTP/1.1", "sourceIp": "203.0.113.10", "userAgent": "sample"},
+    "requestId": "sample-request-1",
+    "routeKey": "GET /hello/{name}",
+    "stage": "$default",
+    "time": "02/Dec/2026:10:00:00 +0000",
+    "timeEpoch": 1796194800000
+  }
+}

@@ -1,0 +1,83 @@
+# {{ project_name }}
+
+{{ description }}
+
+An AWS SAM app: an API Gateway HTTP API and one Python {{ python_version }} Lambda function. The function uses
+[Powertools for AWS Lambda](https://docs.powertools.aws.dev/lambda/python/latest/) for logs, traces, metrics,
+and routing, and a Pydantic v2 model for parsing requests.
+
+## Routes
+
+| Method | Path | Behaviour |
+| --- | --- | --- |
+| GET | `/hello/{name}` | Returns `{"message": "hello <name>!"}` |
+| POST | `/hello` | Body `{"name": "...", "greeting": "..."}`; returns the greeting |
+{%- if 'dynamodb' in components %}
+| POST | `/items` | Stores `{"id": "...", "name": "..."}` in DynamoDB |
+| GET | `/items/{item_id}` | Returns the stored item, or 404 |
+{%- endif %}
+
+## Setup
+
+Requires Python {{ python_version }} or later and [uv](https://docs.astral.sh/uv/). Deploying also needs the
+[AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html)
+and AWS credentials.
+
+```bash
+uv sync
+```
+
+## Test and check
+
+These run offline: no AWS account, no SAM CLI, and no Docker.
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy {{ package_name }} tests
+```
+
+The tests call the handler in process with the sample events in `events/` and a fake Lambda context.
+{%- if 'dynamodb' in components %} The DynamoDB tests use moto's in-memory mock.{% endif %}
+
+## Build and deploy
+
+The steps below are not run by the checks. They need the SAM CLI and AWS credentials.
+
+```bash
+sam build
+sam deploy --guided
+```
+
+`sam build` packages `{{ package_name }}/` using `{{ package_name }}/requirements.txt`. `sam deploy --guided` asks for
+the region and stack name the first time, then saves the answers to `samconfig.toml`; later, run
+`sam deploy`. The stack name defaults to `{{ project_name }}`. Read the changeset before you confirm it.
+
+The Powertools dependencies are packaged with the function. The Lambda runtime already provides boto3,
+so it is not packaged.
+
+## Invoke locally
+
+`sam local start-api` needs Docker and is not part of the checks. Sample events in `events/` can be sent with
+`sam local invoke` for a single-function test.
+{%- if 'dynamodb' in components %}
+
+## DynamoDB
+
+The template creates a `SimpleTable` keyed by `id` and gives the function CRUD access to it only, through
+`DynamoDBCrudPolicy`. The table name reaches the function through `ITEMS_TABLE_NAME`.
+{%- endif %}
+
+## Security
+
+The HTTP API has no authentication, and CORS is off. Add an authorizer and a CORS policy deliberately before
+exposing the API beyond a trusted audience. Logs do not include the request event (`log_event=False`).
+
+## Layout
+
+- `template.yaml` — the SAM template.
+- `samconfig.toml` — `sam build` and `sam deploy` defaults.
+- `events/` — sample HTTP API events.
+- `{{ package_name }}/app.py` — the handler.
+- `tests/` — offline tests.

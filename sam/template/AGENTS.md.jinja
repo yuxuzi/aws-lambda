@@ -1,0 +1,53 @@
+# AGENTS.md
+
+Guidance for coding agents working in `{{ project_name }}`. `CLAUDE.md` imports this file.
+
+## Project
+
+{{ description.rstrip('.') }}. An AWS SAM app: an API Gateway HTTP API and one Python {{ python_version }}
+Lambda function (`{{ package_name }}/app.py`) built with Powertools for AWS Lambda and Pydantic v2.
+`uv` is the only required tool for development: never use pip, virtualenv activation, or make.
+
+## Commands
+
+- Install or refresh the environment: `uv sync`
+- Test (offline, no AWS account or Docker): `uv run pytest`
+- Lint: `uv run ruff check .`
+- Format: `uv run ruff format .` (check only: `uv run ruff format --check .`)
+- Type-check: `uv run mypy {{ package_name }} tests`
+- Build the deployable artifact: `sam build` (needs the SAM CLI; not run by the checks)
+- Deploy interactively the first time: `sam deploy --guided`; later, `sam deploy`
+
+## Layout
+
+- `template.yaml` — the SAM template: the HTTP API, the function, its events, and its environment.
+- `samconfig.toml` — defaults for `sam build` and `sam deploy`.
+- `events/` — sample API Gateway HTTP API (payload 2.0) events used by the tests.
+- `{{ package_name }}/app.py` — the handler: routes, the Pydantic models, Logger, Tracer, Metrics.
+- `{{ package_name }}/requirements.txt` — the runtime dependencies `sam build` packages with the function.
+- `tests/` — pytest suite; the handler is called in process with a fake Lambda context.
+
+## Conventions
+
+- Keep the handler a thin adapter: parse input with a Pydantic model, call plain functions, return a
+  dict. Parse untrusted input only through `parse_model`, so bad input is a 400.
+- Do not log the event: `log_event=False` stays. Log counts and identifiers, not request bodies.
+- Keep `requirements.txt` and the runtime entries in `pyproject.toml` in step; SAM builds from
+  `requirements.txt` only. Pin lower bounds.
+- Type-annotate everything; mypy runs in strict mode and must stay clean.
+- Ruff owns formatting and import order. Add dependencies with `uv add` or `uv add --dev`; never edit `uv.lock` by hand.
+- Do not add CORS, an authorizer, or a wildcard origin without asking; they are deliberately absent.
+
+## Testing
+
+- Tests call `lambda_handler` with the sample events and `FakeLambdaContext` from `tests/conftest.py`.
+- Tests must not touch AWS, the network, or real credentials. DynamoDB tests use moto's in-memory mock.
+- Add or update tests with every behavior change, including the failure path.
+- Before reporting work as done, run the test, lint, format, and type-check commands above and report the real results.
+
+## Safety
+
+- Never read, print, or commit `.env` files, AWS credentials, access keys, or tokens. Use an AWS profile or SSO.
+- The HTTP API has no authentication. Do not expose it beyond a trusted audience until an authorizer is added.
+- Do not change IAM policies or `CAPABILITY_IAM` in `samconfig.toml` without asking first.
+- Prefer small, reviewable diffs; explain any change that touches the template and the code together.

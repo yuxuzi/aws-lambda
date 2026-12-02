@@ -1,0 +1,78 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: {{ description }}
+
+Globals:
+  Function:
+    Runtime: python{{ python_version }}
+    Architectures:
+      - x86_64
+    MemorySize: 256
+    Timeout: 10
+    Tracing: Active
+    Environment:
+      Variables:
+        # Powertools settings: https://docs.powertools.aws.dev/lambda/python/latest/core/environment_variables/
+        POWERTOOLS_SERVICE_NAME: {{ package_name }}
+        POWERTOOLS_METRICS_NAMESPACE: {{ project_name }}
+        POWERTOOLS_LOG_LEVEL: INFO
+        POWERTOOLS_LOGGER_LOG_EVENT: "false"
+
+Resources:
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      # CORS is off and there is no authorizer: add both deliberately before exposing the API.
+      Description: HTTP API for {{ project_name }}
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: {{ package_name }}/
+      Handler: app.lambda_handler
+      Description: Handles the HTTP API routes
+      Events:
+        GetGreeting:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /hello/{name}
+            Method: GET
+        CreateGreeting:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /hello
+            Method: POST
+{%- if 'dynamodb' in components %}
+        CreateItem:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /items
+            Method: POST
+        GetItem:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /items/{item_id}
+            Method: GET
+      Environment:
+        Variables:
+          ITEMS_TABLE_NAME: !Ref ItemsTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ItemsTable
+
+  ItemsTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey:
+        Name: id
+        Type: String
+{%- endif %}
+
+Outputs:
+  ApiEndpoint:
+    Description: Base URL of the HTTP API
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"

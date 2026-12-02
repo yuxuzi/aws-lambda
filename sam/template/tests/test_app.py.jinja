@@ -1,0 +1,69 @@
+"""The handler, called with sample HTTP API events and a fake context, needs no AWS account."""
+
+import json
+from collections.abc import Callable
+from typing import Any
+
+from aws_lambda_powertools.utilities.typing import LambdaContext
+
+from {{ package_name }}.app import Greeting, lambda_handler
+
+
+def body_of(response: dict[str, Any]) -> Any:
+    """Decode the JSON body of a handler response."""
+    return json.loads(response["body"])
+
+
+def test_get_greeting_from_path(
+    load_event: Callable[[str], dict[str, Any]], lambda_context: LambdaContext
+) -> None:
+    response = lambda_handler(load_event("hello.json"), lambda_context)
+    assert response["statusCode"] == 200
+    assert body_of(response) == {"message": "hello Ada!"}
+
+
+def test_post_greeting_with_json_body(
+    load_event: Callable[[str], dict[str, Any]], lambda_context: LambdaContext
+) -> None:
+    response = lambda_handler(load_event("greeting.json"), lambda_context)
+    assert response["statusCode"] == 200
+    assert body_of(response) == {"message": "hi Ada!"}
+
+
+def test_invalid_json_body_is_a_bad_request(
+    load_event: Callable[[str], dict[str, Any]], lambda_context: LambdaContext
+) -> None:
+    event = load_event("greeting.json")
+    event["body"] = "{not json"
+    response = lambda_handler(event, lambda_context)
+    assert response["statusCode"] == 400
+
+
+def test_extra_fields_are_refused(
+    load_event: Callable[[str], dict[str, Any]], lambda_context: LambdaContext
+) -> None:
+    event = load_event("greeting.json")
+    event["body"] = json.dumps({"name": "Ada", "admin": True})
+    response = lambda_handler(event, lambda_context)
+    assert response["statusCode"] == 400
+
+
+def test_empty_name_is_a_bad_request(
+    load_event: Callable[[str], dict[str, Any]], lambda_context: LambdaContext
+) -> None:
+    event = load_event("greeting.json")
+    event["body"] = json.dumps({"name": "   "})
+    response = lambda_handler(event, lambda_context)
+    assert response["statusCode"] == 400
+
+
+def test_unknown_route_is_not_found(
+    with_path: Callable[..., dict[str, Any]], lambda_context: LambdaContext
+) -> None:
+    response = lambda_handler(with_path("hello.json", "/nowhere"), lambda_context)
+    assert response["statusCode"] == 404
+
+
+def test_greeting_model_strips_whitespace_and_defaults_the_word() -> None:
+    greeting = Greeting.model_validate({"name": "  Grace  "})
+    assert greeting.message() == "hello Grace!"

@@ -1,0 +1,16 @@
+contract = 1
+id = "dynamodb"
+name = "DynamoDB example"
+description = "A DynamoDB-backed item resource behind POST /items and GET /items/<item_id>, with a SimpleTable and CRUD policy in the template, and tests that use moto in-memory mocks."
+version = "1"
+status = "stable"
+compatible_profiles = ["sam"]
+dependencies = ["boto3>=1.35"]
+paths = ["events/create_item.json", "events/get_item.json", "tests/test_items.py"]
+security_notes = [
+    "The function gets CRUD access only to the table this stack creates, through the template's DynamoDBCrudPolicy.",
+    "Tests use moto in-memory mocks with fake credentials; they never touch an AWS account.",
+]
+
+[dependency_groups]
+dev = ["moto[dynamodb]>=5.0"]

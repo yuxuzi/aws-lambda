@@ -1,0 +1,17 @@
+contract = 1
+id = "sam"
+name = "AWS SAM serverless HTTP API"
+description = "An AWS SAM app: an API Gateway HTTP API and a Python Lambda function using Powertools for AWS Lambda (Logger, Tracer, Metrics, a typed route resolver) and a Pydantic model, with sample events and offline unit tests."
+version = "1"
+kind = "service"
+status = "stable"
+supported_python = ["3.12", "3.13"]
+default_components = []
+optional_components = ["dynamodb"]
+dependencies = []
+questions = ["description", "author", "email", "python_version", "license"]
+lifecycle_commands = ["uv sync", "uv run ruff check .", "uv run ruff format --check .", "uv run mypy {package} tests", "uv run pytest"]
+security_posture = "Deploying needs AWS credentials that can create the stack (CloudFormation, Lambda, API Gateway, IAM roles, and DynamoDB when selected); supply them through an AWS profile or SSO, never in files. The HTTP API has no authentication and CORS is off by default: add an authorizer before exposing it beyond a trusted audience. The checks do not run sam build, sam validate, sam local, or sam deploy, do not call AWS, and do not need Docker: they call the handler in process with a fake Lambda context, and the DynamoDB tests use moto."
+
+[dependency_groups]
+dev = ["mypy>=1.11", "pytest>=8.0", "ruff>=0.6"]

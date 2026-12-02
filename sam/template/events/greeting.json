@@ -1,0 +1,20 @@
+{
+  "version": "2.0",
+  "routeKey": "POST /hello",
+  "rawPath": "/hello",
+  "rawQueryString": "",
+  "headers": {"content-type": "application/json", "accept": "application/json", "host": "example.execute-api.us-east-1.amazonaws.com"},
+  "body": "{\"name\": \"Ada\", \"greeting\": \"hi\"}",
+  "isBase64Encoded": false,
+  "requestContext": {
+    "accountId": "123456789012",
+    "apiId": "abc123",
+    "domainName": "example.execute-api.us-east-1.amazonaws.com",
+    "http": {"method": "POST", "path": "/hello", "protocol": "HTTP/1.1", "sourceIp": "203.0.113.10", "userAgent": "sample"},
+    "requestId": "sample-request-2",
+    "routeKey": "POST /hello",
+    "stage": "$default",
+    "time": "02/Dec/2026:10:00:01 +0000",
+    "timeEpoch": 1796194801000
+  }
+}

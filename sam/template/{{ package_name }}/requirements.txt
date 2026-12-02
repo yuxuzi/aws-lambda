@@ -1,0 +1,5 @@
+# Runtime dependencies that `sam build` packages with the function. Keep these in step with the
+# runtime entries in pyproject.toml. boto3 is part of the Lambda Python runtime, so it is not listed.
+aws-lambda-powertools>=3.0
+aws-xray-sdk>=2.14
+pydantic>=2.9
